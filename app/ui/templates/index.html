@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stateful AI Agent Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --card-bg: rgba(22, 26, 37, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f5f6f9;
+            --text-secondary: #9aa0a6;
+            
+            /* State Glow Colors */
+            --glow-idle: #808080;
+            --glow-blue: #00f2fe;
+            --glow-purple: #b92b27;
+            --glow-yellow: #f8b500;
+            --glow-indigo: #6f86d6;
+            --glow-cyan: #4facfe;
+            --glow-orange: #f093fb;
+            --glow-teal: #43e97b;
+            --glow-red: #ff0844;
+            --glow-pink: #ff007f;
+            --glow-green: #05d550;
+            --glow-rose: #e65c00;
+            
+            --neon-shadow: 0 0 15px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(31, 38, 135, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(135, 31, 102, 0.1) 0px, transparent 50%);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 30px;
+            background: rgba(11, 12, 16, 0.8);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .server-status {
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ff0844; /* Default disconnected */
+            margin-right: 8px;
+            box-shadow: 0 0 8px #ff0844;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.connected {
+            background-color: var(--glow-green);
+            box-shadow: 0 0 8px var(--glow-green);
+        }
+
+        /* Main Workspace */
+        .dashboard-container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        /* Glass Cards */
+        .glass-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: border 0.3s ease;
+        }
+
+        .glass-panel-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Left Side: Input & Chat Feed */
+        .control-panel {
+            width: 320px;
+            flex-shrink: 0;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chat-input-area textarea {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 12px;
+            font-family: inherit;
+            resize: none;
+            height: 90px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input-area textarea:focus {
+            border-color: #00f2fe;
+        }
+
+        .run-btn {
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            color: #0b0c10;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.25);
+        }
+
+        .run-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(0, 242, 254, 0.4);
+        }
+
+        .run-btn:disabled {
+            background: #2a313d;
+            color: #5d6778;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-msg {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 90%;
+        }
+
+        .chat-msg.user {
+            align-self: flex-end;
+        }
+
+        .chat-msg.user .msg-bubble {
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            border-radius: 12px 12px 0 12px;
+        }
+
+        .chat-msg.agent .msg-bubble {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px 12px 12px 0;
+        }
+
+        .msg-sender {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .msg-bubble {
+            padding: 12px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            border-radius: 8px;
+        }
+
+        /* Middle Side: Flowchart visualizer */
+        .visualizer-panel {
+            flex: 1.3;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .svg-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 10px;
+            overflow: auto;
+        }
+
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* SVG Node Styling */
+        .node {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .node-rect {
+            fill: #141722;
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1.5;
+            rx: 8;
+            ry: 8;
+            transition: all 0.3s ease;
+        }
+
+        .node-text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            fill: var(--text-secondary);
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+            transition: fill 0.3s ease;
+        }
+
+        /* Connector paths */
+        .edge {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.1);
+            stroke-width: 1.5;
+            marker-end: url(#arrow);
+            transition: all 0.3s ease;
+        }
+
+        .edge-active {
+            stroke: #00f2fe;
+            stroke-width: 2;
+            filter: drop-shadow(0 0 3px rgba(0, 242, 254, 0.5));
+        }
+
+        /* Neon Highlights for states */
+        .node.active .node-rect {
+            stroke-width: 2.5;
+            animation: pulse 2s infinite alternate;
+        }
+
+        .node.active .node-text {
+            fill: #ffffff;
+        }
+
+        /* Individual Active State glow rules */
+        .node.active[data-state="IDLE"] .node-rect { stroke: var(--glow-idle); filter: drop-shadow(0 0 6px var(--glow-idle)); }
+        .node.active[data-state="RECEIVE_REQUEST"] .node-rect { stroke: var(--glow-blue); filter: drop-shadow(0 0 6px var(--glow-blue)); }
+        .node.active[data-state="PLANNING"] .node-rect { stroke: var(--glow-purple); filter: drop-shadow(0 0 6px var(--glow-purple)); }
+        .node.active[data-state="TOOL_SELECTION"] .node-rect { stroke: var(--glow-yellow); filter: drop-shadow(0 0 6px var(--glow-yellow)); }
+        .node.active[data-state="CODE_GENERATION"] .node-rect { stroke: var(--glow-indigo); filter: drop-shadow(0 0 6px var(--glow-indigo)); }
+        .node.active[data-state="FILE_WRITING"] .node-rect { stroke: var(--glow-cyan); filter: drop-shadow(0 0 6px var(--glow-cyan)); }
+        .node.active[data-state="CODE_EXECUTION"] .node-rect { stroke: var(--glow-orange); filter: drop-shadow(0 0 6px var(--glow-orange)); }
+        .node.active[data-state="VALIDATION"] .node-rect { stroke: var(--glow-teal); filter: drop-shadow(0 0 6px var(--glow-teal)); }
+        .node.active[data-state="ERROR_ANALYSIS"] .node-rect { stroke: var(--glow-red); filter: drop-shadow(0 0 6px var(--glow-red)); }
+        .node.active[data-state="REPAIR"] .node-rect { stroke: var(--glow-pink); filter: drop-shadow(0 0 6px var(--glow-pink)); }
+        .node.active[data-state="FINISHED"] .node-rect { stroke: var(--glow-green); filter: drop-shadow(0 0 6px var(--glow-green)); }
+        .node.active[data-state="FAILED"] .node-rect { stroke: var(--glow-rose); filter: drop-shadow(0 0 6px var(--glow-rose)); }
+
+        @keyframes pulse {
+            0% {
+                fill: #141722;
+            }
+            100% {
+                fill: #1c2130;
+            }
+        }
+
+        /* Right Side: Code Viewer and Metrics */
+        .inspect-panel {
+            width: 440px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .coverage-panel {
+            height: 160px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .metric-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .progress-bar-bg {
+            background: rgba(255, 255, 255, 0.05);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .file-viewer-panel {
+            flex: 1;
+            min-height: 0; /* Important for scroll flex child */
+        }
+
+        .file-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 10px 16px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border-right: 1px solid var(--border-color);
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            border-bottom: 2px solid #00f2fe;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .code-container {
+            flex: 1;
+            padding: 15px;
+            overflow: auto;
+            background: #06070a;
+        }
+
+        .code-container pre {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #d1d5db;
+        }
+
+        /* Bottom Console Feed */
+        .bottom-panel {
+            height: 160px;
+            flex-shrink: 0;
+            margin: 0 20px 20px 20px;
+        }
+
+        .console-feed {
+            flex: 1;
+            padding: 15px 20px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            color: #d1d5db;
+            background: #06070a;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .console-log-row {
+            display: flex;
+            gap: 12px;
+            line-height: 1.4;
+        }
+
+        .log-timestamp {
+            color: #5c6370;
+            flex-shrink: 0;
+        }
+
+        .log-state-tag {
+            font-weight: 500;
+            width: 130px;
+            flex-shrink: 0;
+        }
+
+        .log-action {
+            color: var(--text-primary);
+        }
+
+        .log-reward {
+            color: var(--glow-green);
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .log-reward.negative {
+            color: var(--glow-red);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Coding SUT Dashboard</h1>
+        <div class="server-status">
+            <span class="status-dot" id="ws-status-dot"></span>
+            <span id="ws-status-text">Disconnected</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        
+        <!-- Left Side: Task Controller -->
+        <div class="glass-panel control-panel">
+            <div class="glass-panel-header">Task Dispatcher</div>
+            <div class="chat-input-area">
+                <textarea id="task-prompt" placeholder="Enter coding task prompt... (e.g. 'write a program to print numbers from 1 to 10')"></textarea>
+                <button class="run-btn" id="run-button" onclick="dispatchTask()">Execute Agent</button>
+            </div>
+            <div class="chat-history" id="chat-history">
+                <!-- Chat Bubbles -->
+                <div class="chat-msg agent">
+                    <span class="msg-sender">System</span>
+                    <div class="msg-bubble">Ready to receive coding tasks. Make sure local Ollama is active.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Side: SVG State Visualizer -->
+        <div class="glass-panel visualizer-panel">
+            <div class="glass-panel-header">State Space Transitions</div>
+            <div class="svg-container">
+                <svg width="600" height="580" viewBox="0 0 600 580" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <!-- Arrowhead marker definition -->
+                        <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(255,255,255,0.25)" />
+                        </marker>
+                    </defs>
+
+                    <!-- Edges / Connections -->
+                    <path class="edge" id="edge-idle-receive" d="M 150 80 L 150 120" />
+                    <path class="edge" id="edge-receive-planning" d="M 150 160 L 150 200" />
+                    
+                    <!-- Planning split -->
+                    <path class="edge" id="edge-planning-tool" d="M 210 220 L 290 220" />
+                    <path class="edge" id="edge-planning-codegen" d="M 180 240 L 290 300" />
+                    
+                    <!-- Execution sequence -->
+                    <path class="edge" id="edge-tool-codegen" d="M 350 240 L 350 280" />
+                    <path class="edge" id="edge-codegen-file" d="M 350 320 L 350 360" />
+                    <path class="edge" id="edge-file-exec" d="M 350 400 L 350 440" />
+                    
+                    <!-- Loop back or validate -->
+                    <path class="edge" id="edge-exec-validation" d="M 290 460 L 210 460" />
+                    <path class="edge" id="edge-exec-err" d="M 410 460 L 470 460" />
+                    
+                    <!-- Validation exit -->
+                    <path class="edge" id="edge-validation-finish" d="M 150 480 L 150 520" />
+                    
+                    <!-- Error Repair loop -->
+                    <path class="edge" id="edge-err-repair" d="M 530 440 L 530 400" />
+                    <path class="edge" id="edge-repair-file" d="M 470 380 L 410 380" />
+                    
+                    <!-- Failures connections -->
+                    <path class="edge" id="edge-exec-failed" d="M 380 480 L 470 540" />
+                    <path class="edge" id="edge-validation-failed" d="M 150 480 L 470 540" />
+                    <path class="edge" id="edge-err-failed" d="M 530 480 L 530 520" />
+
+                    <!-- Nodes -->
+                    <!-- LEFT COLUMN: Initial & Success Flow -->
+                    <g class="node" id="node-IDLE" data-state="IDLE" onclick="selectStateDebug('IDLE')">
+                        <rect class="node-rect" x="60" y="40" width="180" height="40" />
+                        <text class="node-text" x="150" y="60">IDLE</text>
+                    </g>
+
+                    <g class="node" id="node-RECEIVE_REQUEST" data-state="RECEIVE_REQUEST" onclick="selectStateDebug('RECEIVE_REQUEST')">
+                        <rect class="node-rect" x="60" y="120" width="180" height="40" stroke="rgba(255,255,255,0.15)"/>
+                        <text class="node-text" x="150" y="140">RECEIVE_REQUEST</text>
+                    </g>
+
+                    <g class="node" id="node-PLANNING" data-state="PLANNING" onclick="selectStateDebug('PLANNING')">
+                        <rect class="node-rect" x="60" y="200" width="180" height="40" />
+                        <text class="node-text" x="150" y="220">PLANNING</text>
+                    </g>
+
+                    <g class="node" id="node-VALIDATION" data-state="VALIDATION" onclick="selectStateDebug('VALIDATION')">
+                        <rect class="node-rect" x="60" y="440" width="180" height="40" />
+                        <text class="node-text" x="150" y="460">VALIDATION</text>
+                    </g>
+
+                    <g class="node" id="node-FINISHED" data-state="FINISHED" onclick="selectStateDebug('FINISHED')">
+                        <rect class="node-rect" x="60" y="520" width="180" height="40" />
+                        <text class="node-text" x="150" y="540">FINISHED</text>
+                    </g>
+
+                    <!-- MIDDLE COLUMN: Core Execution -->
+                    <g class="node" id="node-TOOL_SELECTION" data-state="TOOL_SELECTION" onclick="selectStateDebug('TOOL_SELECTION')">
+                        <rect class="node-rect" x="260" y="200" width="180" height="40" />
+                        <text class="node-text" x="350" y="220">TOOL_SELECTION</text>
+                    </g>
+
+                    <g class="node" id="node-CODE_GENERATION" data-state="CODE_GENERATION" onclick="selectStateDebug('CODE_GENERATION')">
+                        <rect class="node-rect" x="260" y="280" width="180" height="40" />
+                        <text class="node-text" x="350" y="300">CODE_GENERATION</text>
+                    </g>
+
+                    <g class="node" id="node-FILE_WRITING" data-state="FILE_WRITING" onclick="selectStateDebug('FILE_WRITING')">
+                        <rect class="node-rect" x="260" y="360" width="180" height="40" />
+                        <text class="node-text" x="350" y="380">FILE_WRITING</text>
+                    </g>
+
+                    <g class="node" id="node-CODE_EXECUTION" data-state="CODE_EXECUTION" onclick="selectStateDebug('CODE_EXECUTION')">
+                        <rect class="node-rect" x="260" y="440" width="180" height="40" />
+                        <text class="node-text" x="350" y="460">CODE_EXECUTION</text>
+                    </g>
+
+                    <!-- RIGHT COLUMN: Error Recovery & Failures -->
+                    <g class="node" id="node-ERROR_ANALYSIS" data-state="ERROR_ANALYSIS" onclick="selectStateDebug('ERROR_ANALYSIS')">
+                        <rect class="node-rect" x="440" y="440" width="140" height="40" />
+                        <text class="node-text" x="510" y="460">ERROR_ANALYSIS</text>
+                    </g>
+
+                    <g class="node" id="node-REPAIR" data-state="REPAIR" onclick="selectStateDebug('REPAIR')">
+                        <rect class="node-rect" x="440" y="360" width="140" height="40" />
+                        <text class="node-text" x="510" y="380">REPAIR</text>
+                    </g>
+
+                    <g class="node" id="node-FAILED" data-state="FAILED" onclick="selectStateDebug('FAILED')">
+                        <rect class="node-rect" x="440" y="520" width="140" height="40" />
+                        <text class="node-text" x="510" y="540">FAILED</text>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Right Side: Workspace Files & Metrics -->
+        <div class="inspect-panel">
+            <!-- Coverage Metrics -->
+            <div class="glass-panel coverage-panel">
+                <div class="metric-row">
+                    <span class="metric-label">States Visited</span>
+                    <span class="metric-value" id="visited-states-count">0/12</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Transition Coverage</span>
+                    <span class="metric-value" id="visited-transitions-count">0 transitions</span>
+                </div>
+                <div>
+                    <div class="metric-row">
+                        <span class="metric-label">State Space Coverage</span>
+                        <span class="metric-value" id="coverage-pct">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="coverage-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code Explorer -->
+            <div class="glass-panel file-viewer-panel">
+                <div class="glass-panel-header" id="file-viewer-header">
+                    <span>Generated Workspace Files</span>
+                    <button id="preview-btn" onclick="openPreview()" style="display:none; background: linear-gradient(135deg,#00f2fe,#4facfe); color:#0b0c10; border:none; border-radius:6px; padding:6px 14px; font-weight:700; font-size:0.78rem; cursor:pointer; transition:all 0.2s; box-shadow:0 0 10px rgba(0,242,254,0.3);" onmouseover="this.style.boxShadow='0 0 18px rgba(0,242,254,0.6)'" onmouseout="this.style.boxShadow='0 0 10px rgba(0,242,254,0.3)'">🔗 Open Preview</button>
+                </div>
+                <div class="file-tabs" id="file-tabs-container">
+                    <button class="tab-btn active">No files</button>
+                </div>
+                <div class="code-container">
+                    <pre><code id="code-display">// Generated files will show here.</code></pre>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Panel: Running Logs -->
+    <div class="glass-panel bottom-panel">
+        <div class="glass-panel-header">System Transaction Log</div>
+        <div class="console-feed" id="console-logs">
+            <div class="console-log-row">
+                <span class="log-timestamp">[System Ready]</span>
+                <span class="log-action">Awaiting task initiation...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws;
+        let activeTab = "";
+        let filesData = {};
+        
+        // Connect websocket on page load
+        connectWebSocket();
+        loadFilesAndMetrics();
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                document.getElementById("ws-status-dot").classList.add("connected");
+                document.getElementById("ws-status-text").innerText = "Connected";
+                document.getElementById("ws-status-text").style.color = "#05d550";
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleWSMessage(message);
+            };
+
+            ws.onclose = () => {
+                document.getElementById("ws-status-dot").classList.remove("connected");
+                document.getElementById("ws-status-text").innerText = "Disconnected";
+                document.getElementById("ws-status-text").style.color = "#ff0844";
+                // Retry connection after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = (err) => {
+                console.error("WebSocket encountered error: ", err);
+            };
+        }
+
+        function handleWSMessage(msg) {
+            console.log("WebSocket event: ", msg);
+            
+            if (msg.type === "agent_start") {
+                appendLog("[START]", msg.message, null);
+                // Clear state chart
+                clearActiveNodes();
+                addActiveNode("RECEIVE_REQUEST");
+                appendChatBubble("user", msg.message);
+                disableRunButton(true);
+            } 
+            else if (msg.type === "transition") {
+                const data = msg.data;
+                
+                // Highlight states
+                clearActiveNodes();
+                addActiveNode(data.to_state);
+                
+                // Highlight edge connection if valid
+                if (data.is_valid_transition) {
+                    highlightEdge(data.from_state, data.to_state);
+                }
+
+                // Add log to console
+                appendLog(data.to_state, data.action, data.reward);
+                
+                // Show chat history summaries if LLM generated response
+                if (data.LLM_response) {
+                    try {
+                        const parsed = JSON.parse(data.LLM_response);
+                        if (parsed.code) {
+                            appendChatBubble("agent", `Generated file: ${parsed.filename || "code.py"}`);
+                        } else if (parsed.plan) {
+                            appendChatBubble("agent", `Plan steps generated:\n` + parsed.plan.join("\n"));
+                        }
+                    } catch {
+                        appendChatBubble("agent", `LLM Action Response: ${data.action}`);
+                    }
+                }
+                
+                // Refresh files/metrics dynamically during runs if writing or executing
+                if (data.to_state === "FILE_WRITING" || data.to_state === "CODE_EXECUTION" || data.to_state === "FINISHED") {
+                    loadFilesAndMetrics();
+                }
+            } 
+            else if (msg.type === "agent_complete") {
+                disableRunButton(false);
+                const result = msg.result;
+                appendLog(result.status, `Workflow Complete. Final outcome: ${result.status}`, null);
+                appendChatBubble("agent", `Task completed with status: ${result.status}`);
+                clearActiveNodes();
+                addActiveNode(result.status);
+                loadFilesAndMetrics();
+            } 
+            else if (msg.type === "agent_error") {
+                disableRunButton(false);
+                appendLog("FAILED", `Error: ${msg.message}`, -100);
+                appendChatBubble("agent", `Error occurred: ${msg.message}`);
+                clearActiveNodes();
+                addActiveNode("FAILED");
+                loadFilesAndMetrics();
+            }
+        }
+
+        function appendLog(state, action, reward) {
+            const logsContainer = document.getElementById("console-logs");
+            const row = document.createElement("div");
+            row.className = "console-log-row";
+            
+            const timestamp = new Date().toLocaleTimeString();
+            let rewardSpan = "";
+            if (reward !== null && reward !== undefined) {
+                const isNeg = reward < 0;
+                rewardSpan = `<span class="log-reward ${isNeg ? 'negative' : ''}">${isNeg ? '' : '+'}${reward.toFixed(1)}</span>`;
+            }
+            
+            row.innerHTML = `
+                <span class="log-timestamp">[${timestamp}]</span>
+                <span class="log-state-tag" style="color: var(--glow-${getStateColorKey(state)})">${state}</span>
+                <span class="log-action">${action}</span>
+                ${rewardSpan}
+            `;
+            
+            logsContainer.appendChild(row);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        function appendChatBubble(sender, text) {
+            const history = document.getElementById("chat-history");
+            const msg = document.createElement("div");
+            msg.className = `chat-msg ${sender === 'user' ? 'user' : 'agent'}`;
+            
+            msg.innerHTML = `
+                <span class="msg-sender">${sender === 'user' ? 'You' : 'Agent'}</span>
+                <div class="msg-bubble">${text}</div>
+            `;
+            
+            history.appendChild(msg);
+            history.scrollTop = history.scrollHeight;
+        }
+
+        function getStateColorKey(state) {
+            switch(state) {
+                case "IDLE": return "idle";
+                case "RECEIVE_REQUEST": return "blue";
+                case "PLANNING": return "purple";
+                case "TOOL_SELECTION": return "yellow";
+                case "CODE_GENERATION": return "indigo";
+                case "FILE_WRITING": return "cyan";
+                case "CODE_EXECUTION": return "orange";
+                case "VALIDATION": return "teal";
+                case "ERROR_ANALYSIS": return "red";
+                case "REPAIR": return "pink";
+                case "FINISHED": return "green";
+                case "FAILED": return "rose";
+                default: return "idle";
+            }
+        }
+
+        // SVG Manipulation
+        function clearActiveNodes() {
+            document.querySelectorAll(".node").forEach(node => {
+                node.classList.remove("active");
+            });
+            document.querySelectorAll(".edge").forEach(edge => {
+                edge.classList.remove("edge-active");
+            });
+        }
+
+        function addActiveNode(stateName) {
+            const node = document.getElementById(`node-${stateName}`);
+            if (node) {
+                node.classList.add("active");
+            }
+        }
+
+        function highlightEdge(fromState, toState) {
+            // Helper to match connection lines
+            const connectionMap = {
+                "IDLE->RECEIVE_REQUEST": "edge-idle-receive",
+                "RECEIVE_REQUEST->PLANNING": "edge-receive-planning",
+                "PLANNING->TOOL_SELECTION": "edge-planning-tool",
+                "PLANNING->CODE_GENERATION": "edge-planning-codegen",
+                "TOOL_SELECTION->CODE_GENERATION": "edge-tool-codegen",
+                "CODE_GENERATION->FILE_WRITING": "edge-codegen-file",
+                "FILE_WRITING->CODE_EXECUTION": "edge-file-exec",
+                "CODE_EXECUTION->VALIDATION": "edge-exec-validation",
+                "CODE_EXECUTION->ERROR_ANALYSIS": "edge-exec-err",
+                "VALIDATION->FINISHED": "edge-validation-finish",
+                "ERROR_ANALYSIS->REPAIR": "edge-err-repair",
+                "REPAIR->FILE_WRITING": "edge-repair-file",
+                "CODE_EXECUTION->FAILED": "edge-exec-failed",
+                "VALIDATION->FAILED": "edge-validation-failed",
+                "ERROR_ANALYSIS->FAILED": "edge-err-failed",
+                "REPAIR->FAILED": "edge-err-failed"
+            };
+            const key = `${fromState}->${toState}`;
+            const edgeId = connectionMap[key];
+            if (edgeId) {
+                const edge = document.getElementById(edgeId);
+                if (edge) {
+                    edge.classList.add("edge-active");
+                }
+            }
+        }
+
+        function disableRunButton(state) {
+            document.getElementById("run-button").disabled = state;
+            document.getElementById("task-prompt").disabled = state;
+        }
+
+        // Trigger tasks via API
+        async function dispatchTask() {
+            const promptInput = document.getElementById("task-prompt");
+            const prompt = promptInput.value.trim();
+            if (!prompt) return;
+
+            try {
+                const response = await fetch("/api/run", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ prompt })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    alert(`Failed to trigger agent: ${err.detail}`);
+                } else {
+                    promptInput.value = "";
+                }
+            } catch (e) {
+                console.error("Error starting agent task: ", e);
+                alert("Network error starting agent.");
+            }
+        }
+
+        // Fetch current workspace files and metrics
+        async function loadFilesAndMetrics() {
+            try {
+                const response = await fetch("/api/files");
+                if (!response.ok) return;
+
+                const data = await response.json();
+                filesData = data.files || {};
+                
+                // Render file tabs
+                renderFileTabs(Object.keys(filesData));
+                
+                // Update metrics
+                const cov = data.coverage || {};
+                document.getElementById("visited-states-count").innerText = `${cov.visited_states_count || 0}/${cov.total_states_count || 12}`;
+                document.getElementById("visited-transitions-count").innerText = `${cov.total_transitions_count || 0} transitions`;
+                
+                const pct = cov.coverage_percentage || 0;
+                document.getElementById("coverage-pct").innerText = `${pct}%`;
+                document.getElementById("coverage-bar-fill").style.width = `${pct}%`;
+            } catch (e) {
+                console.error("Failed to load workspace files: ", e);
+            }
+        }
+
+        // Helper: get file icon and colour based on extension
+        function getFileInfo(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const map = {
+                'html': { icon: '🌐', color: '#f8b500', label: 'HTML' },
+                'css':  { icon: '🎨', color: '#f093fb', label: 'CSS'  },
+                'js':   { icon: '⚡', color: '#00f2fe', label: 'JS'   },
+                'ts':   { icon: '⚡', color: '#4facfe', label: 'TS'   },
+                'py':   { icon: '🐍', color: '#43e97b', label: 'PY'   },
+                'json': { icon: '📋', color: '#9aa0a6', label: 'JSON' },
+                'md':   { icon: '📝', color: '#9aa0a6', label: 'MD'   },
+            };
+            return map[ext] || { icon: '📄', color: '#9aa0a6', label: ext.toUpperCase() };
+        }
+
+        // Helper: is this filename an HTML file?
+        function isHtmlFile(filename) {
+            return filename.toLowerCase().endsWith('.html');
+        }
+
+        // Open the active HTML file in a new browser tab via /preview/
+        function openPreview() {
+            if (activeTab && isHtmlFile(activeTab)) {
+                window.open(`/preview/${activeTab}`, '_blank');
+            }
+        }
+
+        function renderFileTabs(filenames) {
+            const tabContainer = document.getElementById("file-tabs-container");
+            tabContainer.innerHTML = "";
+
+            if (filenames.length === 0) {
+                tabContainer.innerHTML = '<button class="tab-btn active">No files</button>';
+                document.getElementById("code-display").innerText = "// Workspace is currently empty.";
+                document.getElementById("preview-btn").style.display = "none";
+                activeTab = "";
+                return;
+            }
+
+            // Sort: web files first (html, css, js), then python, then others
+            const order = ['html','css','js','ts','py','json','md'];
+            filenames = [...filenames].sort((a, b) => {
+                const extA = a.split('.').pop().toLowerCase();
+                const extB = b.split('.').pop().toLowerCase();
+                return (order.indexOf(extA) === -1 ? 99 : order.indexOf(extA)) -
+                       (order.indexOf(extB) === -1 ? 99 : order.indexOf(extB));
+            });
+
+            // Ensure activeTab is still present in file list
+            if (!filenames.includes(activeTab)) {
+                activeTab = filenames[0];
+            }
+
+            filenames.forEach(filename => {
+                const info = getFileInfo(filename);
+                const btn = document.createElement("button");
+                btn.className = `tab-btn ${filename === activeTab ? 'active' : ''}`;
+                btn.innerHTML = `<span style="margin-right:5px">${info.icon}</span>${filename}`;
+                if (filename === activeTab) {
+                    btn.style.borderBottomColor = info.color;
+                    btn.style.color = info.color;
+                }
+                btn.onclick = () => {
+                    activeTab = filename;
+                    renderFileTabs(filenames);
+                };
+                tabContainer.appendChild(btn);
+            });
+
+            // Show/hide preview button based on active tab type
+            const previewBtn = document.getElementById("preview-btn");
+            if (isHtmlFile(activeTab)) {
+                previewBtn.style.display = "inline-block";
+                previewBtn.title = `Open ${activeTab} in browser`;
+            } else {
+                previewBtn.style.display = "none";
+            }
+
+            // Update header label
+            const info = getFileInfo(activeTab);
+            document.getElementById("file-viewer-header").querySelector("span").innerHTML =
+                `<span style="color:${info.color};margin-right:6px">${info.icon}</span>${activeTab}`;
+
+            // Set code content
+            document.getElementById("code-display").innerText = filesData[activeTab] || "";
+        }
+
+        // Allows clicking flowchart states to debug
+        function selectStateDebug(stateName) {
+            console.log(`Debug select state: ${stateName}`);
+        }
+    </script>
+</body>
+</html>

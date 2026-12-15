@@ -1,0 +1,41 @@
+{
+  "visited_states_count": 8,
+  "total_states_count": 12,
+  "coverage_percentage": 66.67,
+  "visited_states": [
+    "FILE_WRITING",
+    "CODE_GENERATION",
+    "PLANNING",
+    "RECEIVE_REQUEST",
+    "IDLE",
+    "TOOL_SELECTION",
+    "VALIDATION",
+    "FINISHED"
+  ],
+  "state_frequencies": {
+    "IDLE": 2,
+    "RECEIVE_REQUEST": 2,
+    "PLANNING": 2,
+    "TOOL_SELECTION": 6,
+    "CODE_GENERATION": 6,
+    "FILE_WRITING": 4,
+    "CODE_EXECUTION": 0,
+    "VALIDATION": 2,
+    "ERROR_ANALYSIS": 0,
+    "REPAIR": 0,
+    "FINISHED": 1,
+    "FAILED": 0
+  },
+  "visited_transitions": [
+    "RECEIVE_REQUEST -> PLANNING",
+    "IDLE -> RECEIVE_REQUEST",
+    "CODE_GENERATION -> TOOL_SELECTION",
+    "PLANNING -> TOOL_SELECTION",
+    "CODE_GENERATION -> FILE_WRITING",
+    "VALIDATION -> FINISHED",
+    "FILE_WRITING -> TOOL_SELECTION",
+    "FILE_WRITING -> VALIDATION",
+    "TOOL_SELECTION -> CODE_GENERATION"
+  ],
+  "total_transitions_count": 9
+}

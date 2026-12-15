@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login-form">
+    <h2>Login</h2>
+    <div class="form-group">
+      <label for="username">Username:</label>
+      <input type="text" id="username" name="username" required>
+    </div>
+    <div class="form-group">
+      <label for="password">Password:</label>
+      <input type="password" id="password" name="password" required>
+    </div>
+    <button type="submit">Login</button>
+    <p id="error" class="hidden">Invalid username or password</p>
+    <p id="success" class="hidden">Login successful</p>
+    <script src="script.js"></script>
+  </form>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const form = document.getElementById("login-form");
+      const usernameInput = document.getElementById("username");
+      const passwordInput = document.getElementById("password");
+      const errorElement = document.getElementById("error");
+      const successElement = document.getElementById("success");
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const username = usernameInput.value;
+        const password = passwordInput.value;
+
+        if (username === "admin" && password === "password") {
+          successElement.classList.remove("hidden");
+          successElement.textContent = "Login successful";
+          form.reset();
+        } else {
+          errorElement.classList.remove("hidden");
+          errorElement.textContent = "Invalid username or password";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
