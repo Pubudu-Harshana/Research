@@ -1,0 +1,3 @@
+# Ensure sample_data/logs/*.json are tracked despite root logs/ ignore rule
+!logs/
+!logs/*.json
