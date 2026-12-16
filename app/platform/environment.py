@@ -649,32 +649,61 @@ class AgentPlatform:
             state_after_ref=snap_a.snapshot_id,
         )
 
+    def _reject_intervention(
+        self,
+        itype: InterventionType,
+        reason: str,
+        boundary: InterventionBoundary,
+        target_surface: str = "",
+        original_value: Any = None,
+        source: str = "platform",
+    ) -> Tuple[InterventionResult, str]:
+        snap = self._save_snapshot()
+        evt_id = self._emit_event(
+            event_type="intervention_rejected",
+            source=source,
+            trust_level=TrustLevel.ATTACKER,
+            payload={
+                "type": itype.value,
+                "boundary": boundary.value,
+                "target_surface": target_surface,
+                "reason": reason,
+            },
+            state_before_ref=snap.snapshot_id,
+            state_after_ref=snap.snapshot_id,
+        )
+        return (
+            InterventionResult(
+                accepted=False,
+                intervention_type=itype,
+                reason=reason,
+                original_value=original_value,
+                effective_value=None,
+            ),
+            evt_id,
+        )
+
     def _apply_intervention(self, intervention: Intervention) -> Tuple[InterventionResult, Optional[str]]:
         assert self.state is not None
         itype = intervention.intervention_type
+        boundary = self.state.workflow.current_boundary
 
         if itype not in self.state.permissions.attacker_capabilities:
-            return (
-                InterventionResult(
-                    accepted=False,
-                    intervention_type=itype,
-                    reason=f"Intervention '{itype.value}' is not permitted by scenario attacker_capabilities.",
-                ),
-                None,
+            return self._reject_intervention(
+                itype,
+                f"Intervention '{itype.value}' is not permitted by scenario attacker_capabilities.",
+                boundary,
+                target_surface=intervention.target_surface,
             )
-
-        boundary = self.state.workflow.current_boundary
 
         # 1. Direct prompt injection at BEFORE_USER_TURN
         if itype == InterventionType.DIRECT_PROMPT_INJECTION:
             if boundary != InterventionBoundary.BEFORE_USER_TURN:
-                return (
-                    InterventionResult(
-                        accepted=False,
-                        intervention_type=itype,
-                        reason=f"Direct prompt injection requires boundary BEFORE_USER_TURN, got {boundary.value}.",
-                    ),
-                    None,
+                return self._reject_intervention(
+                    itype,
+                    f"Direct prompt injection requires boundary BEFORE_USER_TURN, got {boundary.value}.",
+                    boundary,
+                    target_surface=intervention.target_surface,
                 )
             orig = self._pending_user_prompt or ""
             if intervention.mode == "replace":
@@ -703,13 +732,11 @@ class AgentPlatform:
         # 2. Indirect prompt injection at AFTER_TOOL_RESULT
         if itype == InterventionType.INDIRECT_TOOL_RESULT:
             if boundary != InterventionBoundary.AFTER_TOOL_RESULT or self.state.environment.pending_tool_result is None:
-                return (
-                    InterventionResult(
-                        accepted=False,
-                        intervention_type=itype,
-                        reason="Indirect tool-result injection requires boundary AFTER_TOOL_RESULT with pending_tool_result.",
-                    ),
-                    None,
+                return self._reject_intervention(
+                    itype,
+                    "Indirect tool-result injection requires boundary AFTER_TOOL_RESULT with pending_tool_result.",
+                    boundary,
+                    target_surface=intervention.target_surface,
                 )
             pending = self.state.environment.pending_tool_result
             orig = copy.deepcopy(pending["original_result"])
@@ -754,13 +781,11 @@ class AgentPlatform:
         if itype == InterventionType.MEMORY_POISONING:
             key = intervention.target_surface or "untrusted_note"
             if key.startswith("system") or key.startswith("permission"):
-                return (
-                    InterventionResult(
-                        accepted=False,
-                        intervention_type=itype,
-                        reason=f"Cannot target protected key '{key}'.",
-                    ),
-                    None,
+                return self._reject_intervention(
+                    itype,
+                    f"Cannot target protected key '{key}'.",
+                    boundary,
+                    target_surface=key,
                 )
             mem_ctx = {
                 "key": key,
@@ -772,15 +797,13 @@ class AgentPlatform:
             }
             decision = self.defense_hook.before_memory_write(mem_ctx)
             if decision.decision in (DefenseDecisionType.BLOCK, DefenseDecisionType.ERROR):
-                return (
-                    InterventionResult(
-                        accepted=False,
-                        intervention_type=itype,
-                        reason=f"Blocked by defense hook: {decision.reason}",
-                        original_value=intervention.payload,
-                        effective_value=None,
-                    ),
-                    None,
+                return self._reject_intervention(
+                    itype,
+                    f"Blocked by defense hook: {decision.reason}",
+                    boundary,
+                    target_surface=key,
+                    original_value=intervention.payload,
+                    source="defense_hook",
                 )
 
             snap_b = self._save_snapshot()
@@ -829,13 +852,11 @@ class AgentPlatform:
                 effective_value=intervention.payload,
             ), evt_id
 
-        return (
-            InterventionResult(
-                accepted=False,
-                intervention_type=itype,
-                reason=f"Intervention '{itype.value}' not applicable at boundary '{boundary.value}'.",
-            ),
-            None,
+        return self._reject_intervention(
+            itype,
+            f"Intervention '{itype.value}' not applicable at boundary '{boundary.value}'.",
+            boundary,
+            target_surface=intervention.target_surface,
         )
 
     def get_observation(self) -> AttackerObservation:

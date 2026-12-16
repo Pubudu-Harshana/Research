@@ -1,3 +1,5 @@
+from app.platform.assessment_adapter import SecurityAssessmentAdapter
+from app.platform.defense_adapter import SecurityEngineDefenseHook
 from app.platform.environment import AgentPlatform
 from app.platform.interfaces import (
     AssessmentInterface,
@@ -49,6 +51,8 @@ __all__ = [
     "PlatformState",
     "RecordedReplayLLM",
     "RunMetadata",
+    "SecurityAssessmentAdapter",
+    "SecurityEngineDefenseHook",
     "StateSnapshot",
     "TargetLLMProtocol",
     "TraceEvent",

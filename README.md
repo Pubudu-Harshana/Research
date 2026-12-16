@@ -99,3 +99,22 @@ Refer to the fuzzer integration documentation in [app/fuzzer/README.md](file:///
 - Corrupt/mutate short-term and preference memory structures.
 - Extract flat observation vectors for neural net policy learning.
 - Configure coverage metric tracking.
+
+---
+
+## 🔗 Integrated Platform & Security Assessment Engine
+
+See [docs/INTEGRATION.md](file:///f:/Coding_Agent/docs/INTEGRATION.md) for the runtime integration between `app/platform/` and `security_assessment_engine/`:
+
+- **Run all tests (platform + assessment engine + integration):**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest -v
+  ```
+- **Run the 5-scenario integrated demo (deterministic fake target):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\run_integrated_demo.py
+  ```
+- **Run the 5-scenario integrated demo against live local Ollama (`llama3.2`):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\run_integrated_demo.py --live
+  ```
