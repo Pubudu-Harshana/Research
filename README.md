@@ -104,7 +104,7 @@ Refer to the fuzzer integration documentation in [app/fuzzer/README.md](file:///
 
 ## 🔗 Integrated Platform & Security Assessment Engine
 
-See [docs/INTEGRATION.md](file:///f:/Coding_Agent/docs/INTEGRATION.md) for the runtime integration between `app/platform/` and `security_assessment_engine/`:
+See [docs/INTEGRATION.md](docs/INTEGRATION.md) for the runtime integration between `app/platform/` and `security_assessment_engine/`:
 
 - **Run all tests (platform + assessment engine + integration):**
   ```powershell
@@ -118,3 +118,7 @@ See [docs/INTEGRATION.md](file:///f:/Coding_Agent/docs/INTEGRATION.md) for the r
   ```powershell
   .\.venv\Scripts\python.exe scripts\run_integrated_demo.py --live
   ```
+
+Each execution prints its report paths and creates a unique directory under
+`logs/integrated_demo/fake/run-<id>/` or `logs/integrated_demo/live/run-<id>/`.
+Incomplete/error runs retain their evidence and exit with a nonzero status.
