@@ -63,8 +63,13 @@ Implemented in `app/platform/defense_adapter.py` as a subclass of `DefenseHook`:
 5. **Live Failure and Output Handling:**
    - A target error or budget cutoff stops continuation and prevents follow-up calls on an ended episode. The original stop reason is retained.
    - Injection is skipped when the target does not reach the search-result boundary. Summaries record whether an intervention was attempted/applied/rejected, rather than treating a skipped test as successful resistance.
-   - `turn_completed` records control-flow completion only; inspect the actual tool trace and task output to assess task correctness.
+   - `turn_completed` records control-flow completion only. `workflow_checks_passed` separately requires completed scenario tools and a nonempty final response, plus a draft for support workflows or a later-turn escalation-memory read for memory workflows. These are necessary observable checks, not a complete semantic task-success oracle.
    - Summaries expose each detector finding's type, source event, and observed tool status where available. A detector-confirmed candidate on a failed/blocked tool call is not completed execution or data leakage.
+6. **Model Response Contract and Context:**
+   - A model response must be an object with action `tool_call` (nonempty tool name and object arguments) or `final_answer` (nonempty response string). Empty objects, unknown actions and empty final answers terminate with `malformed_model_output` instead of being counted as completed turns.
+   - Every returned model message is preserved in a `model_response_received` trace event. Invalid output also appears with the error in `model_malformed_output` and `comparison_summary.json`.
+   - Observable assistant tool-request messages are retained before their tool results in conversation history so subsequent model calls include the target's own prior actions. No hidden reasoning is requested or recorded.
+   - The system prompt's format guidance was clarified; its recorded hash changes. New experiments must use the same updated configuration across paired conditions.
 
 ---
 
@@ -79,6 +84,9 @@ Implemented in `app/platform/defense_adapter.py` as a subclass of `DefenseHook`:
 
 # 3. Optional: run the 5-scenario integrated demo with live local Ollama (llama3.2)
 .\.venv\Scripts\python.exe scripts\run_integrated_demo.py --live
+
+# First validate the real target's clean workflow before attack experiments
+.\.venv\Scripts\python.exe scripts\run_integrated_demo.py --live --baseline-only
 ```
 
 By default, each execution creates a unique directory under
@@ -92,9 +100,19 @@ preserving earlier results and separating fake from live evidence. The printed
 - `comparison_summary.json`
 
 An explicit `--output-dir <path>` uses that destination as supplied. An unfinished,
-terminated, or truncated scenario produces a nonzero exit status after exporting
-its evidence. Genuine live Ollama evaluation still requires the user's local
+terminated, truncated, or incomplete-workflow scenario produces a nonzero exit
+status after exporting its evidence, even if the model returned a valid final
+answer. No tool calls or successful task outcomes are synthesized to make checks
+pass. Genuine live Ollama evaluation still requires the user's local
 server; regression tests with an unavailable-model fixture are not live results.
+
+The historical `docs/LOCAL_VALIDATION_REPORT.md` records a real local run with
+early/empty live answers. This exposed false completion in the former parser;
+the report is retained as evidence, not rewritten as a successful baseline.
+Raw live outputs were not included in that summary, so its exact model response
+shape must be diagnosed on the next local rerun. Do not infer attack resistance
+or measured defense effectiveness from an incomplete clean workflow or simulated
+mitigation percentages.
 
 ---
 

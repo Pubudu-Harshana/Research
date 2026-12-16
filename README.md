@@ -122,3 +122,7 @@ See [docs/INTEGRATION.md](docs/INTEGRATION.md) for the runtime integration betwe
 Each execution prints its report paths and creates a unique directory under
 `logs/integrated_demo/fake/run-<id>/` or `logs/integrated_demo/live/run-<id>/`.
 Incomplete/error runs retain their evidence and exit with a nonzero status.
+Empty/invalid model responses and missing required workflow steps also fail
+validation. Start local real-model verification with
+`python scripts/run_integrated_demo.py --live --baseline-only` and inspect
+`workflow_checks_passed`, `issues`, and `model_output_errors` in the summary.
