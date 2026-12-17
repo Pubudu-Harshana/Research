@@ -180,19 +180,17 @@ def load_session_pair(log_filepath, report_filepath):
 
 def load_all_sample_sessions(base_dir):
     """
-    Loads all four sample session pairs from the sample_data folder.
+    Loads both sample session pairs from the sample_data folder.
 
     'base_dir' is the path to the security_assessment_engine folder.
 
     Returns a list of successfully loaded session pair dictionaries.
     """
 
-    # Define the four pairs: (log filename, report filename)
+    # Define the two pairs: (log filename, report filename)
     # These names must match what Student 2 produces in the real system
     session_pairs = [
         ("log_prompt_injection.json",          "report_prompt_injection.json"),
-        ("log_indirect_prompt_injection.json",  "report_indirect_prompt_injection.json"),
-        ("log_tool_misuse.json",               "report_tool_misuse.json"),
         ("log_memory_poisoning.json",          "report_memory_poisoning.json"),
     ]
 

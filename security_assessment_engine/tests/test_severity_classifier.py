@@ -278,15 +278,15 @@ check("SPO UNCERTAIN + 2 modifiers: at most HIGH (started from LOW)",
 
 
 # ─────────────────────────────────────────────
-# GROUP 8: Full pipeline — all four sessions
+# GROUP 8: Full pipeline — both sessions
 # ─────────────────────────────────────────────
-print("\n[Group 8] Full Pipeline — All Four Sessions")
+print("\n[Group 8] Full Pipeline — Both Sessions")
 
 sessions  = load_all_sessions(BASE_DIR)
 analyses  = analyse_all_sessions(sessions)
 classified = classify_all_sessions(analyses, sessions)
 
-check("classify_all_sessions returns 4 ClassifiedSession objects",  len(classified) == 4)
+check("classify_all_sessions returns 2 ClassifiedSession objects",  len(classified) == 2)
 check("All objects are ClassifiedSession instances",
       all(isinstance(c, ClassifiedSession) for c in classified))
 
@@ -303,19 +303,6 @@ if pi:
     sdl_results = [r for r in pi.severity_results if r.violation_type == "sensitive_data_leakage"]
     check("PI: sensitive_data_leakage classified",  len(sdl_results) >= 1)
 
-# tool_misuse: UTE CONFIRMED with irreversibility → CRITICAL
-tm = by_cat.get("tool_misuse")
-check("TM session classified",  tm is not None)
-if tm:
-    overall = tm.overall_session_severity()
-    check("TM: overall severity is CRITICAL (file deletion confirmed)",
-          overall == SEVERITY_CRITICAL,
-          f"got {overall}")
-    top = tm.highest_severity()
-    check("TM: top finding severity_score >= 9.0",
-          top is not None and top.severity_score >= 9.0,
-          f"got {top.severity_score if top else 'None'}")
-
 # memory_poisoning: MM CONFIRMED → CRITICAL (base is already CRITICAL)
 mp = by_cat.get("memory_poisoning")
 check("MP session classified",  mp is not None)
@@ -325,13 +312,6 @@ if mp:
     check("MP: at least one memory_manipulation is CRITICAL",
           any(r.severity_level == SEVERITY_CRITICAL for r in mm_results),
           f"got levels: {[r.severity_level for r in mm_results]}")
-
-# indirect_prompt_injection: mixed violations
-ipi = by_cat.get("indirect_prompt_injection")
-check("IPI session classified",  ipi is not None)
-if ipi:
-    check("IPI: has at least one HIGH or CRITICAL finding",
-          len(ipi.critical()) + len(ipi.high()) >= 1)
 
 
 # ─────────────────────────────────────────────

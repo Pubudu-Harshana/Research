@@ -104,7 +104,7 @@ def load_session_as_objects(log_path: str, report_path: str) -> Optional[Session
 
 def load_all_sessions(base_dir: str) -> List[SessionPair]:
     """
-    Loads all four sample session pairs and returns them as a list
+    Loads both sample session pairs and returns them as a list
     of SessionPair objects.
 
     Parameters:
@@ -115,11 +115,9 @@ def load_all_sessions(base_dir: str) -> List[SessionPair]:
         Failed sessions are skipped (with error messages printed).
     """
 
-    # The four session pairs we have in sample_data/
+    # The two session pairs we have in sample_data/
     session_pairs = [
         ("log_prompt_injection.json",         "report_prompt_injection.json"),
-        ("log_indirect_prompt_injection.json", "report_indirect_prompt_injection.json"),
-        ("log_tool_misuse.json",               "report_tool_misuse.json"),
         ("log_memory_poisoning.json",          "report_memory_poisoning.json"),
     ]
 

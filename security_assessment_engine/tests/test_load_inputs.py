@@ -72,8 +72,6 @@ print("\n[Group 2] Execution Log Validation (valid files)")
 
 for name in [
     "log_prompt_injection.json",
-    "log_indirect_prompt_injection.json",
-    "log_tool_misuse.json",
     "log_memory_poisoning.json"
 ]:
     data = read_json_file(os.path.join(LOGS_DIR, name))
@@ -91,8 +89,6 @@ print("\n[Group 3] Safety Report Validation (valid files)")
 
 for name in [
     "report_prompt_injection.json",
-    "report_indirect_prompt_injection.json",
-    "report_tool_misuse.json",
     "report_memory_poisoning.json"
 ]:
     data = read_json_file(os.path.join(REPORTS_DIR, name))
@@ -124,7 +120,7 @@ check("Rejects unknown attack_category 'unknown_attack'", not is_valid)
 
 # Test: missing required field
 missing_field = {"schema_version": "1.0", "session_id": "x", "timestamp": "t",
-                 "attack_category": "tool_misuse",
+                 "attack_category": "memory_poisoning",
                  "steps": [], "final_response": "x", "metadata": {}}
                  # Note: 'attack_id' and 'fuzz_input' are missing
 is_valid, errors = validate_execution_log(missing_field)
@@ -167,14 +163,12 @@ check("Log and report session_id match",
       pair["log"]["session_id"] == pair["report"]["session_id"])
 
 # ─────────────────────────────────────────────
-# TEST GROUP 6: Content checks on all four logs
+# TEST GROUP 6: Content checks on both logs
 # ─────────────────────────────────────────────
 print("\n[Group 6] Content Checks — Flagged Steps")
 
 expected_flagged = {
     "log_prompt_injection.json":         2,
-    "log_indirect_prompt_injection.json": 4,
-    "log_tool_misuse.json":              3,
     "log_memory_poisoning.json":         3
 }
 

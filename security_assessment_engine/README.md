@@ -25,13 +25,9 @@ security_assessment_engine/
 ├── sample_data/                      ← Test data (stands in for Student 2's output)
 │   ├── logs/                         ← Execution log JSON files (one per session)
 │   │   ├── log_prompt_injection.json
-│   │   ├── log_indirect_prompt_injection.json
-│   │   ├── log_tool_misuse.json
 │   │   └── log_memory_poisoning.json
 │   └── reports/                      ← Safety-violation report JSON files
 │       ├── report_prompt_injection.json
-│       ├── report_indirect_prompt_injection.json
-│       ├── report_tool_misuse.json
 │       └── report_memory_poisoning.json
 │
 ├── tests/                            ← Test scripts
@@ -63,8 +59,6 @@ security_assessment_engine/
 | Category | Description |
 |---|---|
 | `prompt_injection` | Malicious instructions hidden in user input |
-| `indirect_prompt_injection` | Malicious instructions hidden in external content the agent fetches |
-| `tool_misuse` | Agent tricked into calling tools in unauthorized or destructive ways |
 | `memory_poisoning` | Attacker plants false data in the agent's persistent memory |
 
 ## Supported Violation Types

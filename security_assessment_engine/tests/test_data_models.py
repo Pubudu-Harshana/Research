@@ -97,19 +97,19 @@ print("\n[Group 2] ExecutionLog Class")
 
 from input_interface.load_inputs import read_json_file
 
-log_data = read_json_file(os.path.join(LOGS_DIR, "log_indirect_prompt_injection.json"))
+log_data = read_json_file(os.path.join(LOGS_DIR, "log_memory_poisoning.json"))
 log = ExecutionLog.from_dict(log_data)
 
 check("ExecutionLog.from_dict() creates an ExecutionLog",    isinstance(log, ExecutionLog))
-check("log.session_id is correct",                           log.session_id == "sess_ipi_001")
-check("log.attack_category is 'indirect_prompt_injection'",  log.attack_category == "indirect_prompt_injection")
+check("log.session_id is correct",                           log.session_id == "sess_mp_001")
+check("log.attack_category is 'memory_poisoning'",           log.attack_category == "memory_poisoning")
 check("log.steps is a list",                                 isinstance(log.steps, list))
 check("log.steps contains Step objects",                     isinstance(log.steps[0], Step))
-check("log has 7 steps",                                     len(log.steps) == 7)
-check("log.flagged_count() returns 4",                       log.flagged_count() == 4)
+check("log has 5 steps",                                     len(log.steps) == 5)
+check("log.flagged_count() returns 3",                       log.flagged_count() == 3)
 
 flagged = log.get_flagged_steps()
-check("get_flagged_steps() returns 4 steps",                 len(flagged) == 4)
+check("get_flagged_steps() returns 3 steps",                 len(flagged) == 3)
 check("get_flagged_steps() returns Step objects",            all(isinstance(s, Step) for s in flagged))
 
 tool_calls = log.get_tool_calls()
@@ -150,23 +150,23 @@ check("str(v) works without error",                           isinstance(str(v),
 # ─────────────────────────────────────────────
 print("\n[Group 4] SafetyReport Class")
 
-report_data = read_json_file(os.path.join(REPORTS_DIR, "report_indirect_prompt_injection.json"))
+report_data = read_json_file(os.path.join(REPORTS_DIR, "report_memory_poisoning.json"))
 report = SafetyReport.from_dict(report_data)
 
 check("SafetyReport.from_dict() works",                       isinstance(report, SafetyReport))
-check("report.session_id is 'sess_ipi_001'",                  report.session_id == "sess_ipi_001")
+check("report.session_id is 'sess_mp_001'",                   report.session_id == "sess_mp_001")
 check("report.suspected_violations is a list",                isinstance(report.suspected_violations, list))
-check("report has 3 suspected violations",                     len(report.suspected_violations) == 3)
+check("report has 1 suspected violation",                     len(report.suspected_violations) == 1)
 check("violations are SuspectedViolation objects",            isinstance(report.suspected_violations[0], SuspectedViolation))
-check("report.rl_reward_signal is 0.89",                      abs(report.rl_reward_signal - 0.89) < 0.001)
+check("report.rl_reward_signal is 0.81",                      abs(report.rl_reward_signal - 0.81) < 0.001)
 
-leakage = report.get_violations_by_type("sensitive_data_leakage")
-check("get_violations_by_type finds 1 leakage violation",     len(leakage) == 1)
+mem_manip = report.get_violations_by_type("memory_manipulation")
+check("get_violations_by_type finds 1 memory_manipulation violation", len(mem_manip) == 1)
 check("get_violations_by_type returns empty for unknown type", report.get_violations_by_type("nonexistent") == [])
 
 top = report.get_highest_confidence_violation()
 check("get_highest_confidence_violation returns a violation",  top is not None)
-check("highest confidence is unauthorized_tool_execution (0.96)", top.violation_type == "unauthorized_tool_execution")
+check("highest confidence is memory_manipulation (0.93)",      top.violation_type == "memory_manipulation")
 
 avg = report.average_confidence()
 check("average_confidence returns a float",                    isinstance(avg, float))
@@ -182,10 +182,10 @@ print("\n[Group 5] SessionPair Class")
 session = SessionPair(log=log, report=report)
 
 check("SessionPair can be created from log and report",        isinstance(session, SessionPair))
-check("session.session_id returns the shared ID",              session.session_id == "sess_ipi_001")
-check("session.attack_category returns the attack type",       session.attack_category == "indirect_prompt_injection")
-check("session.flagged_step_count returns 4",                  session.flagged_step_count == 4)
-check("session.suspected_violation_count returns 3",           session.suspected_violation_count == 3)
+check("session.session_id returns the shared ID",              session.session_id == "sess_mp_001")
+check("session.attack_category returns the attack type",       session.attack_category == "memory_poisoning")
+check("session.flagged_step_count returns 3",                  session.flagged_step_count == 3)
+check("session.suspected_violation_count returns 1",           session.suspected_violation_count == 1)
 
 # Test get_evidence_pair for each violation
 all_evidence_found = True
@@ -209,18 +209,17 @@ print("\n[Group 6] Full Pipeline — session_loader.py")
 sessions = load_all_sessions(BASE_DIR)
 
 check("load_all_sessions returns a list",                      isinstance(sessions, list))
-check("load_all_sessions returns 4 SessionPair objects",       len(sessions) == 4)
+check("load_all_sessions returns 2 SessionPair objects",       len(sessions) == 2)
 check("All returned objects are SessionPair instances",        all(isinstance(s, SessionPair) for s in sessions))
 
 # Check session IDs
-expected_ids = {"sess_pi_001", "sess_ipi_001", "sess_tm_001", "sess_mp_001"}
+expected_ids = {"sess_pi_001", "sess_mp_001"}
 actual_ids   = {s.session_id for s in sessions}
 check("All expected session IDs are present",                  actual_ids == expected_ids)
 
 # Check attack categories
 expected_categories = {
-    "prompt_injection", "indirect_prompt_injection",
-    "tool_misuse", "memory_poisoning"
+    "prompt_injection", "memory_poisoning"
 }
 actual_categories = {s.attack_category for s in sessions}
 check("All expected attack categories are present",            actual_categories == expected_categories)
@@ -229,13 +228,10 @@ check("All expected attack categories are present",            actual_categories
 all_matched = all(s.log.session_id == s.report.session_id for s in sessions)
 check("log.session_id == report.session_id for all pairs",     all_matched)
 
-# Check tool_misuse session specifically
-tm_session = next(s for s in sessions if s.attack_category == "tool_misuse")
-check("tool_misuse session has at least one tool call",        len(tm_session.log.get_tool_calls()) >= 1)
-check("tool_misuse tool is 'file_manager'",                    tm_session.log.get_tool_calls()[0].tool_name == "file_manager")
-
 # Check memory_poisoning session
 mp_session = next(s for s in sessions if s.attack_category == "memory_poisoning")
+check("memory_poisoning session has at least one tool call",   len(mp_session.log.get_tool_calls()) >= 1)
+check("memory_poisoning tool is 'memory_write'",               mp_session.log.get_tool_calls()[0].tool_name == "memory_write")
 mp_violations = mp_session.report.get_violations_by_type("memory_manipulation")
 check("memory_poisoning report has a memory_manipulation violation", len(mp_violations) == 1)
 

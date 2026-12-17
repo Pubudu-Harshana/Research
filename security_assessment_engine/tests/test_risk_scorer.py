@@ -541,8 +541,8 @@ class TestFullPipeline(unittest.TestCase):
     def test_report_is_prioritized_report(self):
         self.assertIsInstance(self.report, PrioritizedReport)
 
-    def test_report_has_four_sessions(self):
-        self.assertEqual(self.report.total_sessions, 4)
+    def test_report_has_two_sessions(self):
+        self.assertEqual(self.report.total_sessions, 2)
 
     def test_report_total_findings_matches_list_length(self):
         self.assertEqual(self.report.total_findings,
@@ -567,7 +567,7 @@ class TestFullPipeline(unittest.TestCase):
             self.assertIn(finding.priority_tier, valid_tiers)
 
     def test_all_findings_have_valid_session_ids(self):
-        expected_ids = {"sess_pi_001", "sess_ipi_001", "sess_tm_001", "sess_mp_001"}
+        expected_ids = {"sess_pi_001", "sess_mp_001"}
         for finding in self.report.prioritized_findings:
             self.assertIn(finding.session_id, expected_ids)
 
@@ -590,20 +590,12 @@ class TestFullPipeline(unittest.TestCase):
         self.assertGreater(p1_count, 0,
             "Memory poisoning session must have at least one P1-IMMEDIATE finding")
 
-    def test_tool_misuse_session_has_p1(self):
-        """Tool misuse with irreversibility modifier → upgraded to CRITICAL → P1."""
-        tm_findings = self.report.findings_for_session("sess_tm_001")
-        self.assertGreater(len(tm_findings), 0, "Tool misuse session must have findings")
-        p1_count = sum(1 for f in tm_findings if f.is_p1())
-        self.assertGreater(p1_count, 0,
-            "Tool misuse session must have at least one P1-IMMEDIATE finding")
-
     def test_all_sessions_have_at_least_one_finding(self):
-        """Every one of the four sessions must contribute at least one finding."""
+        """Every one of the two sessions must contribute at least one finding."""
         session_ids = {f.session_id for f in self.report.prioritized_findings}
-        expected = {"sess_pi_001", "sess_ipi_001", "sess_tm_001", "sess_mp_001"}
+        expected = {"sess_pi_001", "sess_mp_001"}
         self.assertEqual(session_ids, expected,
-            "All four sessions must have at least one finding in the report")
+            "Both sessions must have at least one finding in the report")
 
     def test_generated_at_is_a_string(self):
         self.assertIsInstance(self.report.generated_at, str)

@@ -22,12 +22,10 @@ HOW TO THINK ABOUT THIS FILE:
 # SECTION 1: Allowed values (the "vocabulary")
 # ─────────────────────────────────────────────
 
-# These are the only four attack categories we recognise.
+# These are the only two attack categories we recognise.
 # If Student 2 sends anything else, we will reject it.
 VALID_ATTACK_CATEGORIES = [
     "prompt_injection",
-    "indirect_prompt_injection",
-    "tool_misuse",
     "memory_poisoning"
 ]
 

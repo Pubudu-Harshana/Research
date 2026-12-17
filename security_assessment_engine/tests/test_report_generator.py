@@ -63,20 +63,20 @@ class TestReportBuilderAndGenerator(unittest.TestCase):
 
     def test_executive_summary_counts(self):
         summary = self.json_data["executive_summary"]
-        self.assertEqual(summary["total_sessions_analysed"], 4)
-        self.assertEqual(summary["total_prioritised_findings"], 13)
+        self.assertEqual(summary["total_sessions_analysed"], 2)
+        self.assertEqual(summary["total_prioritised_findings"], 5)
         self.assertGreater(summary["detection_breakdown"]["confirmed"], 0)
         self.assertGreater(summary["detection_breakdown"]["newly_discovered_by_engine"], 0)
 
     def test_defense_effectiveness_metrics_present(self):
         eff = self.json_data["defense_effectiveness"]
-        self.assertEqual(eff["total_recommendations"], 16)
-        self.assertEqual(eff["simulated_mitigations_blocked"], 14)
+        self.assertEqual(eff["total_recommendations"], 6)
+        self.assertEqual(eff["simulated_mitigations_blocked"], 5)
         self.assertGreater(eff["overall_re_exploitability_reduction_percent"], 80.0)
 
     def test_prioritised_findings_include_defenses(self):
         findings = self.json_data["prioritised_findings"]
-        self.assertEqual(len(findings), 13)
+        self.assertEqual(len(findings), 5)
         self.assertEqual(findings[0]["rank"], 1)
         for finding in findings:
             self.assertGreater(len(finding["recommended_defenses"]), 0)
@@ -105,7 +105,7 @@ class TestReportBuilderAndGenerator(unittest.TestCase):
 
             with open(paths["json_path"], "r", encoding="utf-8") as f:
                 loaded = json.load(f)
-            self.assertEqual(loaded["executive_summary"]["total_sessions_analysed"], 4)
+            self.assertEqual(loaded["executive_summary"]["total_sessions_analysed"], 2)
 
             with open(paths["markdown_path"], "r", encoding="utf-8") as f:
                 md = f.read()

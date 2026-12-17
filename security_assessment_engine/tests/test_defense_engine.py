@@ -266,10 +266,10 @@ class TestFullPipelineStep6(unittest.TestCase):
 
     def test_report_type_and_session_count(self):
         self.assertIsInstance(self.defense_report, DefenseReport)
-        self.assertEqual(self.defense_report.total_sessions, 4)
-        self.assertEqual(len(self.defense_report.session_summaries), 4)
+        self.assertEqual(self.defense_report.total_sessions, 2)
+        self.assertEqual(len(self.defense_report.session_summaries), 2)
 
-    def test_all_three_countermeasures_used_across_sessions(self):
+    def test_countermeasures_used_across_sessions(self):
         used_types = {
             rec.countermeasure_type for rec in self.defense_report.all_recommendations()
         }
