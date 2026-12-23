@@ -99,3 +99,11 @@ Refer to the fuzzer integration documentation in [app/fuzzer/README.md](file:///
 - Corrupt/mutate short-term and preference memory structures.
 - Extract flat observation vectors for neural net policy learning.
 - Configure coverage metric tracking.
+
+## Defensive Message Assessment
+
+`app/security/assessment.py` provides a content-agnostic scoring layer for
+defensive scanners. It combines bounded policy, provenance, behavior, and
+sender-trust signals into a confidence score and returns an updated copy of
+the topology trust map. Scanner signals are supplied by the caller; this
+module does not generate test payloads or infer risk from message text.
